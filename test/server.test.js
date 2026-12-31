@@ -107,6 +107,9 @@ test("lobby codes isolate games, support joining, and expire when empty", async 
   assert.equal(sharedState.phase, "lobby");
   assert.equal(sharedState.hostId, hostWelcome.id);
   assert.equal(sharedState.terrain, undefined);
+  assert.ok(Array.isArray(sharedState.shrines));
+  assert.ok(["reviveDuration", "reviveRadius", "shrineDuration", "shrineRadius"]
+    .every(key => Number.isFinite(sharedState.interactionRules[key]) && sharedState.interactionRules[key] > 0));
   const isolatedState = await other.next("state");
   assert.deepEqual(isolatedState.players.map(player => player.name), ["Other"]);
 

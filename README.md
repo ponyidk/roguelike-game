@@ -13,6 +13,8 @@ npm.cmd start
 
 Keep the terminal open while playing; press Ctrl+C to stop the server. On this PC, open `http://localhost:3000`. For others on the same network, run `ipconfig` in Windows and share `http://<your-IPv4-address>:3000`; allow inbound TCP port 3000 through the host's firewall if needed. The server listens on all network interfaces. To use another port in PowerShell, run `$env:PORT=3001; npm.cmd start` and use that port in the address.
 
+After updating the game, stop the old server with Ctrl+C and start it again from the updated project. Players should refresh the page after the new frontend is deployed. An older server cannot run the current shrine and revive systems.
+
 Enter a pony name and choose **Play Solo**, **Create Lobby**, or enter a code and choose **Join**. In a multiplayer lobby, the host can copy or manually select the six-character code to share. Everyone marks ready and the host starts the run. Codes are case-insensitive; a lobby holds at most four players and locks when the run starts. If the host leaves, another player becomes host. Separate lobbies have separate runs, and a lobby disappears when its last player disconnects or the server stops.
 
 For players outside your local network, a lobby code alone cannot locate or expose your PC: they also need a reachable server address. This may require router port forwarding and firewall configuration, or a separately configured secure tunnel/reverse proxy. Do not expose this prototype directly to the internet: it has no authentication, encryption, or abuse protection. Lobby codes are not passwords or access controls.

@@ -37,6 +37,7 @@ const shrineStates = new Map(), minibossStates = new Map(), minibossWindups = ne
 let lastReviveSeq = 0, lastReviveTarget = null, lastReviveStep = 0;
 let audioContext = null, musicStarting = false;
 let socket = null;
+let incompatibleServer = false;
 
 const defaults = { volume: 60, musicVolume: 35, graphics: "medium", movement: "wasd", sensitivity: 5, fov: 100 };
 let settings = { ...defaults };
@@ -183,6 +184,27 @@ function setJoinButtons(disabled) {
   for (const selector of ["#solo", "#create", "#join"]) $(selector).disabled = disabled;
 }
 
+function supportsGameState(message) {
+  const rules = message.interactionRules;
+  return Array.isArray(message.shrines) && rules && typeof rules === "object" &&
+    ["reviveDuration", "reviveRadius", "shrineDuration", "shrineRadius"]
+      .every(key => Number.isFinite(rules[key]) && rules[key] > 0);
+}
+
+function showIncompatibleServer() {
+  incompatibleServer = true;
+  joined = false; state = null; world = null;
+  releasePointer();
+  document.body.classList.remove("in-run");
+  for (const selector of ["#waiting-room", "#hud", "#leave", "#case-overlay", "#overlay", "#pause-menu"]) $(selector).classList.add("hidden");
+  $("#landing").classList.remove("hidden");
+  $("#landing-footer").classList.remove("hidden");
+  const message = "This game server is out of date. The host must stop the old server and restart it from the updated project. Then refresh this page.";
+  console.error(message);
+  connectionError("SERVER UPDATE REQUIRED", message);
+  socket.close(1000, "Incompatible game server");
+}
+
 function connect() {
   const configuredUrl = window.HOLLOW_SIGNAL_SERVER_URL;
   if (typeof configuredUrl !== "string") {
@@ -213,6 +235,7 @@ function connect() {
     setJoinButtons(false);
   });
   socket.addEventListener("message", event => {
+    if (incompatibleServer) return;
     const message = JSON.parse(event.data);
     if (message.type === "welcome") {
       id = message.id; joined = true; solo = message.solo; angle = 0; pitch = 0; lastInventory = {};
@@ -247,6 +270,7 @@ function connect() {
       $("#overlay-button").disabled = false;
     }
     if (message.type === "state") {
+      if (!supportsGameState(message)) { showIncompatibleServer(); return; }
       state = { ...message, ...world };
       const me = state.players.find(player => player.id === id);
       if (me && joined) {
@@ -262,6 +286,7 @@ function connect() {
     }
   });
   socket.addEventListener("close", () => {
+    if (incompatibleServer) return;
     connectionError("MEADOW OFFLINE", "Could not connect to the multiplayer server. Check its URL and that it is running. For a private server, also check your VPN connection and access.");
     if (joined) {
       releasePointer();
