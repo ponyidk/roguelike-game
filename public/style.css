@@ -149,3 +149,24 @@ footer{color:#4b6f63;border-color:rgba(255,255,255,.55);font-weight:bold;text-sh
 @media(max-height:850px){body{overflow-y:auto}.landing{min-height:0}footer{position:relative;left:auto;right:auto;margin:0 6%}}
 @media(max-width:700px){.topbar{height:62px}.hero-side{display:none}.landing{min-height:0}.hero-copy{width:100%;padding:35px 0}h1{font-size:clamp(46px,11vw,70px)}.briefing{gap:15px}.briefing>div{gap:5px}footer{height:55px;font-size:8px}#hud{inset:80px 5% 25px}.hud-map canvas{width:95px;height:95px}.weapon-panel{display:none}.health-panel{width:130px}.stats-panel{min-width:120px}.stats-panel #stats{font-size:9px}#controls{font-size:7px;white-space:normal;width:100%;text-align:center;line-height:1.6}.join-row button{padding:0 12px}.top-right{font-size:8px}}
 @media(max-width:700px){.topbar{margin:10px 4% 0;padding:0 12px}.landing{margin:0 4%}.hero-copy{padding:24px 20px;margin:20px 0;border-radius:26px}.hero-copy h1{font-size:clamp(39px,10vw,62px)}.briefing{gap:12px}.sun{width:75px;height:75px}.intro-skip{right:14px;bottom:14px}}
+
+.in-run .topbar{display:none}
+#hud{inset:0;position:fixed}
+.hud-bottom{left:4%;bottom:4%;width:auto}
+.health-panel{width:160px;padding:8px 12px;background:rgba(49,31,62,.64);border-radius:14px}
+.health-line strong{font-size:26px;margin:0}
+.health-line .health-plus{font-size:18px}
+#boss-panel{top:25px}
+#interaction{position:fixed;top:58%;left:50%;transform:translateX(-50%);padding:10px 15px;border-radius:14px;background:rgba(49,31,62,.8);color:#fff3cb;font-size:12px;font-weight:bold;letter-spacing:.05em;text-align:center;max-width:90vw}
+#team{position:fixed;top:50%;transform:translate(-50%,-50%);display:flex;gap:24px;min-width:0;width:min(760px,92vw);max-width:92vw;max-height:85vh;padding:24px;line-height:1.9;box-shadow:0 15px 50px rgba(0,0,0,.35)}
+#team-details{flex:1;min-width:0;overflow-wrap:anywhere}
+.team-map{flex:none;text-align:center;font-size:9px;color:#e2c7df}
+.team-map canvas{width:180px;height:180px;margin-bottom:8px}
+.team-map span{display:block;max-width:180px}
+#pause-menu{z-index:6}
+.pause-card{text-align:center}.pause-card button{display:block;width:100%;margin-top:12px}
+#notice:not(:empty){animation:notice-pop .35s ease-out}
+.crosshair{transition:transform .12s,filter .12s}
+@keyframes notice-pop{from{opacity:0;transform:translateY(12px) scale(.9)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:700px){#team{flex-direction:column;gap:12px;padding:18px}.team-map canvas{width:120px;height:120px;margin:auto}.team-map span{margin:auto}.health-panel{width:125px}#boss-panel{top:14px}}
+@media(prefers-reduced-motion:reduce){#interaction,#notice{animation:none}.crosshair{transition:none}}

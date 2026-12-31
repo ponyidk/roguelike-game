@@ -86,15 +86,17 @@
       </div>
     </section>
     <section id="hud" class="hidden">
-      <div class="hud-top"><div><span class="micro">MEADOW MAYHEM</span><strong id="threat">LEVEL 01</strong><span class="micro">LOBBY: <span id="current-lobby"></span></span></div><div class="hud-center"><span class="micro">TIME UNTIL BOSS</span><strong id="elapsed">15:00</strong><span class="micro"><span id="remaining">00</span> ENEMIES</span></div><div class="hud-map"><canvas id="minimap" width="140" height="140"></canvas><span class="micro">NEARBY</span></div></div>
       <div id="boss-panel" class="hidden"><span>THE GIANT COOKIE</span><div class="boss-track"><div id="boss-health"></div></div></div>
       <div id="boss-warning" class="hidden">COOKIE SLAM! MOVE AWAY!</div>
       <div id="crosshair" class="crosshair"><i></i><i></i></div>
       <div id="notice"></div>
-      <div class="hud-bottom"><div class="health-panel"><span class="micro">PONY POWER</span><div class="health-line"><strong id="health">100</strong><span id="max-health">/ 100</span><span class="health-plus">♥</span></div><div class="health-track"><div id="health-bar"></div></div><span class="micro">REGENERATES OUT OF COMBAT</span></div><div class="weapon-panel"><span class="micro">EQUIPPED MAGIC</span><strong>STAR SPARK</strong><span>INFINITE SPARKLES</span></div><div class="stats-panel"><span class="micro">YOUR MAGIC</span><div id="stats"></div><div id="inventory"></div></div></div>
-      <div id="controls">W A S D <span>MOVE</span> &nbsp; SPACE <span>JUMP</span> &nbsp; MOUSE <span>LOOK & FIRE</span> &nbsp; TAB <span>TEAM</span> &nbsp; ESC <span>RELEASE CURSOR</span></div>
-      <div id="team" class="hidden"></div>
+      <div id="interaction" class="hidden" aria-live="polite"></div>
+      <div class="hud-bottom"><div class="health-panel"><div class="health-line"><strong id="health">100</strong><span id="max-health">/ 100</span><span class="health-plus">♥</span></div><div class="health-track"><div id="health-bar"></div></div></div></div>
+      <div id="team" class="hidden"><div id="team-details"></div><div class="team-map"><canvas id="minimap" width="180" height="180"></canvas><span>MAP · PINK: ENEMIES · GOLD: CHALLENGES</span></div></div>
     </section>
+    <div id="pause-menu" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="overlay-card pause-card"><div class="eyebrow">✦ TAKE A BREATHER ✦</div><h2 id="pause-title">MEADOW MENU</h2><p>The run continues while this menu is open.</p><button id="resume" type="button">RESUME ✦</button><button id="pause-settings" type="button">SETTINGS</button><button id="pause-leave" type="button">LEAVE GAME</button></div>
+    </div>
     <div id="overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
       <div class="overlay-card"><div class="eyebrow">✦ MEADOW REPORT ✦</div><h2 id="overlay-title"></h2><p id="overlay-text"></p><button id="overlay-button">PLAY AGAIN ✦</button></div>
     </div>
@@ -110,7 +112,7 @@
         <label for="fov">FIELD OF VIEW <span id="fov-value"></span></label><input id="fov" type="range" min="70" max="120" step="1">
         <label for="movement">MOVEMENT CONTROLS</label><select id="movement"><option value="wasd">WASD</option><option value="arrows">Arrow keys</option></select>
         <label for="sensitivity">MOUSE SENSITIVITY <span id="sensitivity-value"></span></label><input id="sensitivity" type="range" min="1" max="10" step="1">
-        <p>Space: jump · Left click: fire · Tab: stats and team · Esc: release cursor. Settings don't pause an active run.</p>
+        <p>Space: jump · Left click: fire · Hold E: revive · Hold Tab: stats and map · Esc: menu. Settings don't pause an active run.</p>
         <p id="settings-status" role="status"></p><button id="settings-close" type="button">DONE ✦</button>
       </div>
     </div>
@@ -119,6 +121,7 @@
   <script src="config.js"></script>
   <script src="terrain.js"></script>
   <script src="items.js"></script>
+  <script src="enemy-models.js"></script>
   <script src="client.js"></script>
 </body>
 </html>

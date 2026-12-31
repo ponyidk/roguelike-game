@@ -41,6 +41,9 @@ test("lobby codes isolate games, support joining, and expire when empty", async 
   assert.equal(response.status, 200);
   assert.match(await response.text(), /lobby-code/);
   assert.equal((await fetch(`http://localhost:${port}/items.js`)).status, 200);
+  const enemyModels = await fetch(`http://localhost:${port}/enemy-models.js`);
+  assert.equal(enemyModels.status, 200);
+  assert.match(enemyModels.headers.get("content-type"), /text\/javascript/);
   const music = await fetch(`http://localhost:${port}/music.mp3`);
   assert.equal(music.status, 200);
   assert.equal(music.headers.get("content-type"), "audio/mpeg");
@@ -174,6 +177,78 @@ test("lobby codes isolate games, support joining, and expire when empty", async 
   const soloGuest = await connect();
   soloGuest.send({ type: "join", mode: "join", name: "Guest", code: soloWelcome.code });
   assert.match((await soloGuest.next("joinError")).message, /started/i);
+});
+
+test("multiplayer inputs synchronize revives and shrine rewards", async t => {
+  const script = `
+    const game = require("./game");
+    const tick = game.tick;
+    game.tick = (state, dt) => {
+      state.enemies = [];
+      const players = Object.values(state.players);
+      if (state.phase === "playing" && players.length === 2 && !state.testSetup) {
+        state.testSetup = true;
+        const shrine = state.shrines[0];
+        players[0].x = shrine.x; players[0].y = shrine.y;
+        players[1].x = shrine.x + 0.5; players[1].y = shrine.y;
+        players[1].alive = false; players[1].health = 0;
+      }
+      tick(state, dt * 10);
+    };
+    require("./server");
+  `;
+  const server = spawn(process.execPath, ["-e", script], {
+    cwd: require("node:path").join(__dirname, ".."),
+    env: { ...process.env, PORT: "0", GAME_HOST: "127.0.0.1" },
+    stdio: ["ignore", "pipe", "pipe"]
+  });
+  const sockets = [];
+  t.after(async () => {
+    for (const socket of sockets) socket.terminate();
+    if (server.exitCode === null && server.signalCode === null) {
+      const exited = once(server, "exit"); server.kill(); await exited;
+    }
+  });
+  const [output] = await once(server.stdout, "data");
+  const port = Number(output.toString().match(/127\.0\.0\.1:(\d+)/)?.[1]);
+  assert.ok(port);
+  async function connect() {
+    const socket = new WebSocket(`ws://localhost:${port}`), messages = [];
+    sockets.push(socket);
+    socket.on("message", data => messages.push(JSON.parse(data.toString())));
+    await once(socket, "open");
+    return {
+      send: message => socket.send(JSON.stringify(message)),
+      async next(type, predicate = () => true) {
+        const deadline = Date.now() + 5000;
+        while (Date.now() < deadline) {
+          const index = messages.findIndex(message => message.type === type && predicate(message));
+          if (index >= 0) return messages.splice(index, 1)[0];
+          await new Promise(resolve => setTimeout(resolve, 5));
+        }
+        assert.fail(`Timed out waiting for ${type}`);
+      }
+    };
+  }
+  const host = await connect(), guest = await connect();
+  host.send({ type: "join", mode: "create", name: "Host", code: "" });
+  const welcome = await host.next("welcome");
+  guest.send({ type: "join", mode: "join", name: "Guest", code: welcome.code });
+  const guestWelcome = await guest.next("welcome");
+  host.send({ type: "ready", ready: true }); guest.send({ type: "ready", ready: true });
+  await host.next("state", state => state.phase === "lobby" && state.players.length === 2 && state.players.every(player => player.ready));
+  host.send({ type: "start" });
+  await host.next("state", state => state.phase === "case");
+  host.send({ type: "collect" }); guest.send({ type: "collect" });
+  const downed = await guest.next("state", state => state.phase === "playing" && state.players.some(player => player.id === guestWelcome.id && !player.alive));
+  assert.equal(downed.shrines[0].active, true);
+  host.send({ type: "input", interact: true });
+  const reviving = await guest.next("state", state => state.players.some(player => player.id === welcome.id && player.reviveProgress > 0));
+  assert.equal(reviving.players.find(player => player.id === welcome.id).reviveTarget, guestWelcome.id);
+  const revived = await guest.next("state", state => state.players.some(player => player.id === guestWelcome.id && player.reviveSeq === 1));
+  assert.equal(revived.players.find(player => player.id === guestWelcome.id).alive, true);
+  const charged = await host.next("state", state => state.shrines[0].complete);
+  assert.ok(charged.players.every(player => player.inventory.boots));
 });
 
 test("accelerated multiplayer run pauses for cases, reaches the boss, and restarts", async t => {

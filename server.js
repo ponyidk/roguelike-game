@@ -10,7 +10,7 @@ const port = process.env.PORT === undefined ? 3000 : Number(process.env.PORT);
 const host = process.env.GAME_HOST === undefined ? "0.0.0.0" : process.env.GAME_HOST.trim();
 if (!host) throw new Error("GAME_HOST must not be empty.");
 const publicDir = path.join(__dirname, "public");
-const files = { "/": ["index.html", "text/html; charset=utf-8"], "/style.css": ["style.css", "text/css; charset=utf-8"], "/config.js": ["config.js", "text/javascript; charset=utf-8"], "/terrain.js": ["terrain.js", "text/javascript; charset=utf-8"], "/items.js": ["items.js", "text/javascript; charset=utf-8"], "/client.js": ["client.js", "text/javascript; charset=utf-8"], "/music.mp3": ["music.mp3", "audio/mpeg"] };
+const files = { "/": ["index.html", "text/html; charset=utf-8"], "/style.css": ["style.css", "text/css; charset=utf-8"], "/config.js": ["config.js", "text/javascript; charset=utf-8"], "/terrain.js": ["terrain.js", "text/javascript; charset=utf-8"], "/items.js": ["items.js", "text/javascript; charset=utf-8"], "/enemy-models.js": ["enemy-models.js", "text/javascript; charset=utf-8"], "/client.js": ["client.js", "text/javascript; charset=utf-8"], "/music.mp3": ["music.mp3", "audio/mpeg"] };
 
 function serveMusic(req, res, filename) {
   fs.stat(filename, (error, stats) => {

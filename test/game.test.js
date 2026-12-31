@@ -27,7 +27,8 @@ test("generated arena is open, enclosed, and has walkable varying terrain", () =
   assert.ok(Math.abs(game.terrain[2][2] - (game.terrain[1][1] + game.terrain[3][3]) / 2) < 0.001);
   assert.equal(game.map.length, 49);
   assert.equal(game.threat, 1);
-  assert.equal(game.enemies.length, 6);
+  assert.equal(game.enemies.filter(enemy => enemy.type !== "miniboss").length, 6);
+  assert.equal(game.enemies.filter(enemy => enemy.type === "miniboss").length, 3);
 });
 
 test("terrain height follows the same two triangles used for rendering", () => {
@@ -208,6 +209,129 @@ test("enemy varieties have different sizes and damage", () => {
   assert.ok(sprout && brute);
   assert.ok(brute.size > sprout.size);
   assert.ok(brute.damage > sprout.damage);
+});
+
+test("revives require a continuous nearby interaction and can be repeated", () => {
+  const game = createGame(() => 0.1);
+  const rescuer = addPlayer(game, "1", "Rescuer");
+  const downed = addPlayer(game, "2", "Downed");
+  game.enemies = [];
+  downed.alive = false; downed.health = 0;
+  downed.x = rescuer.x + 1;
+  setInput(rescuer, { interact: true });
+  tick(game, 2);
+  assert.equal(downed.alive, false);
+  assert.equal(rescuer.reviveProgress, 2);
+  setInput(rescuer, {});
+  tick(game, 0.1);
+  assert.equal(rescuer.reviveProgress, 0);
+  setInput(rescuer, { interact: true });
+  downed.x = rescuer.x + 2;
+  tick(game, 3);
+  assert.equal(downed.alive, false);
+  downed.x = rescuer.x + 1;
+  tick(game, 3);
+  assert.equal(downed.alive, true);
+  assert.equal(downed.health, downed.stats.maxHealth / 2);
+  assert.equal(downed.reviveSeq, 1);
+  downed.alive = false; downed.health = 0;
+  tick(game, 3);
+  assert.equal(downed.alive, true);
+  assert.equal(downed.reviveSeq, 2);
+});
+
+test("shrines charge once while occupied and reward the whole team", () => {
+  const game = createGame(() => 0.1);
+  const first = addPlayer(game, "1", "One");
+  const second = addPlayer(game, "2", "Two");
+  game.enemies = [];
+  const shrine = game.shrines[0];
+  first.x = shrine.x; first.y = shrine.y;
+  second.x = shrine.x; second.y = shrine.y;
+  tick(game, 6);
+  assert.equal(shrine.charge, 6, "multiple players do not multiply charge speed");
+  first.x += 5; second.x += 5;
+  tick(game, 2);
+  assert.equal(shrine.charge, 6);
+  first.x = shrine.x;
+  tick(game, 6);
+  assert.equal(shrine.complete, true);
+  assert.equal(first.inventory.boots, 1);
+  assert.equal(second.inventory.boots, 1);
+  tick(game, 12);
+  assert.equal(first.inventory.boots, 1);
+  assert.equal(second.inventory.boots, 1);
+});
+
+test("shrine charging pauses for cases and rewards downed teammates without reviving them", () => {
+  const game = createGame(() => 0.1);
+  const first = addPlayer(game, "1", "One");
+  const second = addPlayer(game, "2", "Two");
+  game.enemies = [];
+  const shrine = game.shrines[0];
+  first.x = shrine.x; first.y = shrine.y;
+  second.alive = false; second.health = 0;
+  tick(game, 6);
+  game.elapsed = 179.9;
+  tick(game, 0.2);
+  assert.equal(game.phase, "case");
+  assert.equal(shrine.active, false);
+  tick(game, 10);
+  assert.equal(shrine.charge, 6);
+  collectReward(game, first);
+  tick(game, 6);
+  assert.equal(shrine.complete, true);
+  assert.equal(second.inventory.boots, 1);
+  assert.equal(second.alive, false);
+  assert.equal(second.health, 0);
+});
+
+test("minibosses wait for nearby players and reward the team once", () => {
+  const game = createGame(() => 0.1);
+  const first = addPlayer(game, "1", "One");
+  const second = addPlayer(game, "2", "Two");
+  game.terrain.forEach(row => row.fill(0));
+  const miniboss = game.enemies.find(enemy => enemy.type === "miniboss");
+  game.enemies = [miniboss];
+  const x = miniboss.x;
+  tick(game, 1);
+  assert.equal(miniboss.x, x);
+  assert.equal(miniboss.awake, undefined);
+  first.x = miniboss.x - 3; first.y = miniboss.y;
+  second.x = first.x; second.y = first.y;
+  tick(game, 0.1);
+  assert.equal(miniboss.awake, true);
+  miniboss.health = 1;
+  setInput(first, { angle: 0, pitch: 0, shoot: true });
+  tick(game, 0);
+  assert.equal(miniboss.dead, true);
+  assert.equal(game.phase, "playing");
+  assert.equal(first.inventory.heart, 1);
+  assert.equal(second.inventory.heart, 1);
+  tick(game, 1);
+  assert.equal(first.inventory.heart, 1);
+});
+
+test("maximum health rewards do not heal downed players", () => {
+  const player = addPlayer(createGame(), "1", "Downed");
+  player.alive = false; player.health = 0;
+  applyItem(player, "heart");
+  assert.equal(player.stats.maxHealth, 125);
+  assert.equal(player.health, 0);
+  assert.equal(player.alive, false);
+});
+
+test("miniboss slams warn before damaging nearby players", () => {
+  const game = createGame(() => 0.1);
+  const player = addPlayer(game, "1", "One");
+  const miniboss = game.enemies.find(enemy => enemy.type === "miniboss");
+  game.enemies = [miniboss];
+  miniboss.x = player.x + 0.8; miniboss.y = player.y;
+  tick(game, 0.1);
+  assert.ok(miniboss.windup > 0);
+  assert.equal(player.health, 100);
+  tick(game, 0.9);
+  assert.equal(player.health, 84);
 });
 
 test("cases pause everyone until rewards are collected or the remaining player disconnects", () => {

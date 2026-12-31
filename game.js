@@ -11,6 +11,10 @@ const MAX_PITCH = 1.45;
 const JUMP_SPEED = 3.2;
 const GRAVITY = 14;
 const DEATH_DURATION = 0.8;
+const REVIVE_DURATION = 3;
+const REVIVE_RADIUS = 1.6;
+const SHRINE_DURATION = 12;
+const SHRINE_RADIUS = 3;
 const ENEMY_TYPES = {
   sprout: { size: 1, health: 38, speed: 1.4, damage: 7 },
   cloud: { size: 1.4, health: 65, speed: 1.05, damage: 12 },
@@ -55,8 +59,17 @@ function createGame(random = Math.random) {
   const map = Array.from({ length: SIZE }, (_, y) =>
     Array.from({ length: SIZE }, (_, x) => Number(x === 0 || y === 0 || x === SIZE - 1 || y === SIZE - 1)));
   const game = { map, terrain: makeTerrain(random), players: {}, enemies: [], threat: 1, elapsed: 0,
-    phase: "lobby", hostId: null, caseKind: null, completedCases: 0, enemyTimer: 0, nextId: 1, random };
+    phase: "lobby", hostId: null, caseKind: null, completedCases: 0, enemyTimer: 0, nextId: 1, random,
+    shrines: [
+      { id: 1, x: 24.5, y: 12.5, reward: "boots", charge: 0, active: false, complete: false },
+      { id: 2, x: 12.5, y: 34.5, reward: "coil", charge: 0, active: false, complete: false },
+      { id: 3, x: 36.5, y: 34.5, reward: "lens", charge: 0, active: false, complete: false }
+    ] };
   for (let i = 0; i < 6; i++) spawnEnemy(game);
+  for (const [x, y, reward] of [[11.5, 11.5, "heart"], [37.5, 11.5, "lens"], [24.5, 38.5, "coil"]]) {
+    game.enemies.push({ id: game.nextId++, x, y, type: "miniboss", size: 2.5, health: 300, maxHealth: 300,
+      speed: 0.9, damage: 16, cooldown: 0, windup: 0, moving: false, hitSeq: 0, reward });
+  }
   return game;
 }
 
@@ -88,7 +101,8 @@ function spawnEnemy(game) {
 function addPlayer(game, id, name) {
   const player = { id, name: String(name || "Pony").trim().slice(0, 18) || "Pony",
     x: SPAWN, y: SPAWN, z: 0, verticalSpeed: 0, angle: 0, pitch: 0, health: 100, stats: { ...BASE_STATS }, inventory: {},
-    kills: 0, hits: 0, shots: 0, alive: true, ready: false, cooldown: 0, regenDelay: 0, input: {}, pendingReward: null };
+    kills: 0, hits: 0, shots: 0, alive: true, ready: false, cooldown: 0, regenDelay: 0, input: {}, pendingReward: null,
+    reviveTarget: null, reviveProgress: 0, reviveSeq: 0 };
   game.players[id] = player;
   if (!game.hostId) game.hostId = id;
   return player;
@@ -117,8 +131,10 @@ function beginCase(game, kind) {
   game.caseKind = kind;
   for (const player of Object.values(game.players)) {
     player.input = {};
+    player.reviveTarget = null; player.reviveProgress = 0;
     if (player.alive) player.pendingReward = rollItem(game);
   }
+  for (const shrine of game.shrines) shrine.active = false;
 }
 
 function spawnBoss(game) {
@@ -154,7 +170,11 @@ function collectReward(game, player) {
 function damagePlayer(player, damage) {
   player.health = Math.max(0, player.health - damage);
   player.regenDelay = 6;
-  if (!player.health) player.alive = false;
+  if (!player.health) {
+    player.alive = false;
+    player.z = 0; player.verticalSpeed = 0; player.input = {};
+    player.reviveTarget = null; player.reviveProgress = 0;
+  }
 }
 
 function removePlayer(game, id) {
@@ -166,18 +186,20 @@ function removePlayer(game, id) {
 function applyItem(player, type) {
   const item = ITEMS[type];
   if (!item) return;
-  if (item.heal) player.health = Math.min(player.stats.maxHealth, player.health + item.heal);
+  if (item.heal) {
+    if (player.alive) player.health = Math.min(player.stats.maxHealth, player.health + item.heal);
+  }
   else {
     if (item.multiplier) player.stats[item.stat] *= item.multiplier;
     else player.stats[item.stat] += item.amount;
-    if (item.stat === "maxHealth") player.health += item.amount;
+    if (item.stat === "maxHealth" && player.alive) player.health += item.amount;
   }
   player.inventory[type] = (player.inventory[type] || 0) + 1;
 }
 
 function setInput(player, input) {
   if (!input || typeof input !== "object") return;
-  const keys = ["forward", "back", "left", "right", "shoot", "jump"];
+  const keys = ["forward", "back", "left", "right", "shoot", "jump", "interact"];
   if (input.jump === true && !player.input.jump && player.z === 0 && player.verticalSpeed === 0) player.verticalSpeed = JUMP_SPEED;
   player.input = Object.fromEntries(keys.map(key => [key, input[key] === true]));
   if (typeof input.angle === "number" && Number.isFinite(input.angle)) player.angle = Math.atan2(Math.sin(input.angle), Math.cos(input.angle));
@@ -211,6 +233,7 @@ function shoot(game, player) {
       target.moving = false;
       target.deathRemaining = DEATH_DURATION;
       player.kills++;
+      if (target.type === "miniboss") for (const teammate of Object.values(game.players)) applyItem(teammate, target.reward);
       if (target.type === "boss") game.phase = "victory";
     }
   }
@@ -258,7 +281,30 @@ function tick(game, dt) {
         (Math.sin(player.angle) * forward + Math.cos(player.angle) * strafe) * player.stats.speed * dt);
     }
     if (input.shoot && player.cooldown <= 0) { player.shots++; shoot(game, player); player.cooldown = 1 / player.stats.fireRate; }
+    const target = input.interact && Object.values(game.players)
+      .filter(other => !other.alive && Math.hypot(other.x - player.x, other.y - player.y) <= REVIVE_RADIUS)
+      .sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))[0];
+    if (!target) { player.reviveTarget = null; player.reviveProgress = 0; }
+    else {
+      if (player.reviveTarget !== target.id) { player.reviveTarget = target.id; player.reviveProgress = 0; }
+      player.reviveProgress = Math.min(REVIVE_DURATION, player.reviveProgress + dt);
+      if (player.reviveProgress >= REVIVE_DURATION) {
+        target.alive = true; target.health = Math.max(1, target.stats.maxHealth * 0.5);
+        target.regenDelay = 6; target.input = {}; target.reviveSeq++;
+        player.reviveTarget = null; player.reviveProgress = 0;
+      }
+    }
     if (game.phase === "victory") return;
+  }
+  for (const shrine of game.shrines) {
+    if (shrine.complete) continue;
+    shrine.active = players.some(player => player.alive && Math.hypot(player.x - shrine.x, player.y - shrine.y) <= SHRINE_RADIUS);
+    if (!shrine.active) continue;
+    shrine.charge = Math.min(SHRINE_DURATION, shrine.charge + dt);
+    if (shrine.charge >= SHRINE_DURATION) {
+      shrine.complete = true; shrine.active = false;
+      for (const player of Object.values(game.players)) applyItem(player, shrine.reward);
+    }
   }
   for (const enemy of game.enemies) {
     if (enemy.dead) { enemy.deathRemaining -= dt; continue; }
@@ -267,22 +313,28 @@ function tick(game, dt) {
     const target = players.filter(p => p.alive).sort((a, b) => Math.hypot(a.x - enemy.x, a.y - enemy.y) - Math.hypot(b.x - enemy.x, b.y - enemy.y))[0];
     if (!target) break;
     const distance = Math.hypot(target.x - enemy.x, target.y - enemy.y);
-    if (enemy.type === "boss" && enemy.windup > 0) {
+    if (enemy.type === "miniboss" && !enemy.awake) {
+      if (distance > 8) continue;
+      enemy.awake = true;
+    }
+    const slams = enemy.type === "boss" || enemy.type === "miniboss";
+    if (slams && enemy.windup > 0) {
       enemy.windup -= dt;
       if (enemy.windup <= 0) {
         enemy.windup = 0;
-        enemy.cooldown = 3;
-        for (const player of players.filter(p => p.alive && Math.hypot(p.x - enemy.x, p.y - enemy.y) < 3.2)) {
+        enemy.cooldown = enemy.type === "boss" ? 3 : 2.3;
+        const radius = enemy.type === "boss" ? 3.2 : 1.8;
+        for (const player of players.filter(p => p.alive && Math.hypot(p.x - enemy.x, p.y - enemy.y) < radius)) {
           damagePlayer(player, enemy.damage);
         }
       }
-    } else if (distance > (enemy.type === "boss" ? 2 : 0.65)) {
+    } else if (distance > (enemy.type === "boss" ? 2 : enemy.type === "miniboss" ? 1.1 : 0.65)) {
       const speed = enemy.speed || 1.05;
       const oldX = enemy.x, oldY = enemy.y;
       move(game.map, enemy, (target.x - enemy.x) / distance * dt * speed, (target.y - enemy.y) / distance * dt * speed);
       enemy.moving = enemy.x !== oldX || enemy.y !== oldY;
     } else if (enemy.cooldown <= 0) {
-      if (enemy.type === "boss") enemy.windup = 1.2;
+      if (slams) enemy.windup = enemy.type === "boss" ? 1.2 : 0.9;
       else {
         damagePlayer(target, enemy.damage || 12);
         enemy.cooldown = 1;
@@ -302,7 +354,9 @@ function tick(game, dt) {
 
 function snapshot(game) {
   return { threat: game.threat, elapsed: game.elapsed, phase: game.phase, hostId: game.hostId, caseKind: game.caseKind, completedCases: game.completedCases,
-    enemies: game.enemies, players: Object.values(game.players).map(({ input, cooldown, verticalSpeed, regenDelay, ...player }) => player) };
+    enemies: game.enemies, shrines: game.shrines,
+    interactionRules: { reviveDuration: REVIVE_DURATION, reviveRadius: REVIVE_RADIUS, shrineDuration: SHRINE_DURATION, shrineRadius: SHRINE_RADIUS },
+    players: Object.values(game.players).map(({ input, cooldown, verticalSpeed, regenDelay, ...player }) => player) };
 }
 
 module.exports = { BASE_STATS, ITEMS, createGame, addPlayer, removePlayer, setReady, startRun, applyItem, collectReward, setInput, tick, snapshot, open };
