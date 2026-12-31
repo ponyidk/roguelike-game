@@ -182,7 +182,7 @@ function connect() {
     }
   });
   socket.addEventListener("close", () => {
-    connectionError("MEADOW OFFLINE", "Could not connect to the multiplayer server. Check that it is running and that its WebSocket URL is configured correctly.");
+    connectionError("MEADOW OFFLINE", "Could not connect to the multiplayer server. Check its URL and that it is running. For a private server, also check your VPN connection and access.");
     if (joined) {
       releasePointer();
       clearTimeout(caseTimer);

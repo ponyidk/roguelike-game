@@ -17,7 +17,38 @@ Enter a pony name and choose **Play Solo**, **Create Lobby**, or enter a code an
 
 For players outside your local network, a lobby code alone cannot locate or expose your PC: they also need a reachable server address. This may require router port forwarding and firewall configuration, or a separately configured secure tunnel/reverse proxy. Do not expose this prototype directly to the internet: it has no authentication, encryption, or abuse protection. Lobby codes are not passwords or access controls.
 
-## Deploy with GitHub Pages
+## GitHub Pages with a private Tailscale server
+
+GitHub Pages hosts the public game page; both solo and multiplayer still need your PC running the game server. Tailscale Serve provides the private `wss://` connection from the page to that server.
+
+1. Connect your PC and your approved players to Tailscale. Share only your game PC with each player and review your [Tailscale access controls](https://login.tailscale.com/admin/acls). Allow approved players to reach this PC on **TCP 443** (the Tailscale Serve port), not port 3000. Access rules are additive: an existing broad allow rule can grant more access than a new narrow rule. Restrict other services and review Windows Firewall rules too. The game has no player authentication; anyone allowed to reach the endpoint can use it.
+2. In PowerShell in the project directory, install dependencies once with `npm.cmd ci`. Then start the server bound only to your PC's IPv4 loopback:
+
+   ```powershell
+   $env:GAME_HOST = "127.0.0.1"
+   npm.cmd start
+   ```
+
+   Keep this terminal open while playing. `GAME_HOST` applies only to this PowerShell session; set it again each time you open a new one. The normal server default remains `0.0.0.0` for LAN play.
+3. In a **second** PowerShell window, check for existing Tailscale Serve and Funnel configurations before changing them:
+
+   ```powershell
+   & "C:\Program Files\Tailscale\tailscale.exe" serve status
+   & "C:\Program Files\Tailscale\tailscale.exe" funnel status
+   ```
+
+   Do not overwrite an existing service on HTTPS port 443. If the port is free, start private Serve:
+
+   ```powershell
+   & "C:\Program Files\Tailscale\tailscale.exe" serve --bg --https=443 3000
+   & "C:\Program Files\Tailscale\tailscale.exe" serve status
+   ```
+
+   Follow Tailscale's prompts if HTTPS certificates need enabling. Use **Serve**, not Funnel: Funnel exposes a service to the public internet. The `--bg` configuration persists across restarts; the Node server must still be started separately. See [Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve) for configuration and removal.
+4. The Serve status shows an address like `https://your-pc.your-network.ts.net`. In GitHub, open **Settings → Secrets and variables → Actions → Variables** and set the repository variable `GAME_SERVER_URL` to that exact address with `https://` replaced by `wss://`, for example `wss://your-pc.your-network.ts.net`. This URL is public configuration, not a password; Tailscale policies must enforce access.
+5. Push your changes, select **GitHub Actions** under **Settings → Pages**, and run **Actions → Deploy GitHub Pages → Run workflow** on the default branch. Rerun it whenever the variable changes. Players must connect to Tailscale and accept their share before opening the GitHub Pages link. If the page says the meadow is offline, check the server, Serve status, DNS, approved access, and TCP 443 policy.
+
+## Other GitHub Pages hosting
 
 GitHub Pages hosts only the frontend. Multiplayer requires a separately hosted, continuously running Node.js server; the game cannot run on GitHub Pages alone.
 

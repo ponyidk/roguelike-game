@@ -7,6 +7,8 @@ const { WebSocketServer, WebSocket } = require("ws");
 const { createGame, addPlayer, removePlayer, setReady, startRun, collectReward, setInput, tick, snapshot } = require("./game");
 
 const port = process.env.PORT === undefined ? 3000 : Number(process.env.PORT);
+const host = process.env.GAME_HOST === undefined ? "0.0.0.0" : process.env.GAME_HOST.trim();
+if (!host) throw new Error("GAME_HOST must not be empty.");
 const publicDir = path.join(__dirname, "public");
 const files = { "/": ["index.html", "text/html; charset=utf-8"], "/style.css": ["style.css", "text/css; charset=utf-8"], "/config.js": ["config.js", "text/javascript; charset=utf-8"], "/terrain.js": ["terrain.js", "text/javascript; charset=utf-8"], "/items.js": ["items.js", "text/javascript; charset=utf-8"], "/client.js": ["client.js", "text/javascript; charset=utf-8"] };
 const server = http.createServer((req, res) => {
@@ -117,4 +119,7 @@ setInterval(() => {
     for (const socket of lobby.sockets) if (socket.readyState === WebSocket.OPEN) socket.send(state);
   }
 }, 1000 / 30);
-server.listen(port, "0.0.0.0", () => console.log(`Pony Panic listening on http://localhost:${server.address().port}`));
+server.listen(port, host, () => {
+  const address = server.address();
+  console.log(`Pony Panic listening on ${address.address}:${address.port}`);
+});

@@ -4,10 +4,23 @@ const { spawn } = require("node:child_process");
 const { once } = require("node:events");
 const { WebSocket } = require("ws");
 
+test("an empty GAME_HOST fails rather than listening on all interfaces", async () => {
+  const server = spawn(process.execPath, ["server.js"], {
+    cwd: require("node:path").join(__dirname, ".."),
+    env: { ...process.env, PORT: "0", GAME_HOST: " " },
+    stdio: ["ignore", "ignore", "pipe"]
+  });
+  let errors = "";
+  server.stderr.on("data", data => { errors += data.toString(); });
+  const [code] = await once(server, "close");
+  assert.notEqual(code, 0);
+  assert.match(errors, /GAME_HOST must not be empty/);
+});
+
 test("lobby codes isolate games, support joining, and expire when empty", async t => {
   const server = spawn(process.execPath, ["server.js"], {
     cwd: require("node:path").join(__dirname, ".."),
-    env: { ...process.env, PORT: "0" },
+    env: { ...process.env, PORT: "0", GAME_HOST: "127.0.0.1" },
     stdio: ["ignore", "pipe", "pipe"]
   });
   const sockets = [];
@@ -21,7 +34,8 @@ test("lobby codes isolate games, support joining, and expire when empty", async 
   });
 
   const [output] = await once(server.stdout, "data");
-  const port = Number(output.toString().match(/localhost:(\d+)/)?.[1]);
+  assert.match(output.toString(), /listening on 127\.0\.0\.1:/);
+  const port = Number(output.toString().match(/127\.0\.0\.1:(\d+)/)?.[1]);
   assert.ok(port, `Server failed to report its port: ${output}`);
   const response = await fetch(`http://localhost:${port}/`);
   assert.equal(response.status, 200);
@@ -169,7 +183,7 @@ test("accelerated multiplayer run pauses for cases, reaches the boss, and restar
   `;
   const server = spawn(process.execPath, ["-e", script], {
     cwd: require("node:path").join(__dirname, ".."),
-    env: { ...process.env, PORT: "0" },
+    env: { ...process.env, PORT: "0", GAME_HOST: "0.0.0.0" },
     stdio: ["ignore", "pipe", "pipe"]
   });
   const sockets = [];
@@ -180,7 +194,7 @@ test("accelerated multiplayer run pauses for cases, reaches the boss, and restar
     }
   });
   const [output] = await once(server.stdout, "data");
-  const port = Number(output.toString().match(/localhost:(\d+)/)?.[1]);
+  const port = Number(output.toString().match(/0\.0\.0\.0:(\d+)/)?.[1]);
   assert.ok(port);
 
   async function connect() {
