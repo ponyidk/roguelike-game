@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111614">
+  <title>Hollow Signal — Enter the unknown</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="world"></canvas>
+  <div class="grain"></div>
+  <header class="topbar"><div class="brand"><span class="brand-icon">✳</span> HOLLOW <span>SIGNAL</span></div><div class="top-right"><span class="live-dot"></span><span id="connection">CONNECTING</span><span class="top-divider"></span><span>CO-OP ROGUELIKE</span></div></header>
+  <main>
+    <section id="landing" class="landing">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-line"></span> A WORLD THAT DOESN'T WANT YOU HERE <span> / 001</span></div>
+        <h1>DESCEND<br>INTO THE <em>UNKNOWN.</em></h1>
+        <p>Every corridor holds a secret. Every relic changes your fate. Venture into the hollow together—and see how long you can survive.</p>
+        <form id="join-form">
+          <label for="name">YOUR CALLSIGN <span>01 — IDENTIFY YOURSELF</span></label>
+          <div class="join-row"><input id="name" maxlength="18" placeholder="Wanderer" autocomplete="off"><button id="join" disabled>ENTER THE HOLLOW <span>↗</span></button></div>
+          <p id="connection-error" class="hidden" role="alert"></p>
+        </form>
+        <div class="briefing"><div><b>01</b><span>EXPLORE<br><small>A shifting labyrinth</small></span></div><div><b>02</b><span>SCAVENGE<br><small>Relics that reshape you</small></span></div><div><b>03</b><span>SURVIVE<br><small>Stronger together</small></span></div></div>
+      </div>
+      <div class="hero-side"><div class="side-label">THE HOLLOW <span>✳</span></div><div class="side-coordinate">NO MAP.<br>NO MERCY.<br><i>NO WAY BACK.</i></div><div class="side-bottom"><span>SECTOR<br><b>UNKNOWN</b></span><span>STATUS<br><b>UNSTABLE</b></span></div></div>
+    </section>
+    <section id="hud" class="hidden">
+      <div class="hud-top"><div><span class="micro">CURRENT DEPTH</span><strong id="wave">WAVE 01</strong></div><div class="hud-center"><span class="micro">THREATS REMAINING</span><strong id="remaining">00</strong></div><div class="hud-map"><canvas id="minimap" width="140" height="140"></canvas><span class="micro">LOCAL AREA</span></div></div>
+      <div class="crosshair"><i></i><i></i></div>
+      <div id="notice"></div>
+      <div class="hud-bottom"><div class="health-panel"><span class="micro">VITAL SIGNS</span><div class="health-line"><strong id="health">100</strong><span id="max-health">/ 100</span><span class="health-plus">✳</span></div><div class="health-track"><div id="health-bar"></div></div></div><div class="weapon-panel"><span class="micro">EQUIPPED WEAPON</span><strong>THE SIGNAL</strong><span>INFINITE AMMO &nbsp; / &nbsp; AUTO</span></div><div class="stats-panel"><span class="micro">YOUR BUILD</span><div id="stats"></div><div id="inventory"></div></div></div>
+      <div id="controls">W A S D <span>MOVE</span> &nbsp; MOUSE <span>LOOK & FIRE</span> &nbsp; TAB <span>TEAM</span> &nbsp; ESC <span>RELEASE CURSOR</span></div>
+      <div id="team" class="hidden"></div>
+    </section>
+    <div id="overlay" class="overlay hidden"><div class="overlay-card"><div class="eyebrow"><span class="eyebrow-line"></span> SIGNAL INTERRUPTED</div><h2 id="overlay-title">YOU FELL<br>INTO THE HOLLOW.</h2><p id="overlay-text">The darkness got the better of you. Your next descent awaits.</p><button id="overlay-button">DESCEND AGAIN <span>↗</span></button></div></div>
+  </main>
+  <footer id="landing-footer"><span>EST. UNKNOWN &nbsp; / &nbsp; ALL SIGNALS WELCOME</span><span>BETTER LOST TOGETHER <b>✳</b></span></footer>
+  <script src="config.js"></script>
+  <script src="client.js"></script>
+</body>
+</html>
