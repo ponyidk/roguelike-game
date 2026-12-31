@@ -1,17 +1,21 @@
-# Hollow Signal
+# Pony Panic
 
-A small, browser-based first-person cooperative roguelike. Explore a randomized labyrinth, defeat waves of enemies, and pick up relics that stack movement speed, attack speed, maximum health, or damage. Blood Tonics restore health. All players on the same server share the dungeon and its loot.
+A browser-based first-person co-op survival game for one to four players. Explore a low-poly meadow, fight increasingly dangerous enemies, and open magical cases before facing a giant cookie boss. Visuals and synthesized sound effects are placeholders for future assets.
 
-## Run locally
+## Run the server on your PC
 
-Requires Node.js 18 or newer.
+Install Node.js 18 or newer. In PowerShell opened in the project directory, run:
 
 ```sh
-npm install
-npm start
+npm.cmd ci
+npm.cmd start
 ```
 
-Open `http://localhost:3000`. To play together on a local network, other players should open `http://<host-lan-ip>:3000`; allow the port through the host's firewall if needed. Set `PORT` to change the listening port. Only host this server on a network you trust; it has no authentication or encryption.
+Keep the terminal open while playing; press Ctrl+C to stop the server. On this PC, open `http://localhost:3000`. For others on the same network, run `ipconfig` in Windows and share `http://<your-IPv4-address>:3000`; allow inbound TCP port 3000 through the host's firewall if needed. The server listens on all network interfaces. To use another port in PowerShell, run `$env:PORT=3001; npm.cmd start` and use that port in the address.
+
+Enter a pony name and choose **Play Solo**, **Create Lobby**, or enter a code and choose **Join**. In a multiplayer lobby, the host can copy or manually select the six-character code to share. Everyone marks ready and the host starts the run. Codes are case-insensitive; a lobby holds at most four players and locks when the run starts. If the host leaves, another player becomes host. Separate lobbies have separate runs, and a lobby disappears when its last player disconnects or the server stops.
+
+For players outside your local network, a lobby code alone cannot locate or expose your PC: they also need a reachable server address. This may require router port forwarding and firewall configuration, or a separately configured secure tunnel/reverse proxy. Do not expose this prototype directly to the internet: it has no authentication, encryption, or abuse protection. Lobby codes are not passwords or access controls.
 
 ## Deploy with GitHub Pages
 
@@ -20,14 +24,20 @@ GitHub Pages hosts only the frontend. Multiplayer requires a separately hosted, 
 1. Deploy this project to a Node.js host that supports long-lived WebSocket connections. Use Node.js 18 or newer, `npm install` to install dependencies, and `npm start` to start it. The server listens on the host's `PORT` environment variable, or port 3000 by default. Configure the host or a reverse proxy to expose it over TLS and forward WebSocket upgrades. Its public address must be a `wss://` URL, such as `wss://game.example.com`.
 2. Push this project to GitHub. Under **Settings → Secrets and variables → Actions → Variables**, create a repository variable named `GAME_SERVER_URL` containing that public WebSocket URL. This URL is public configuration, not a secret.
 3. Under **Settings → Pages**, select **GitHub Actions** as the build and deployment source. The included workflow deploys the `public` directory when the default branch is pushed; it can also be started manually from the Actions tab. If you change the variable, rerun the workflow to publish the new configuration.
-4. Open the Pages URL once deployment completes. The join button becomes available when the game connects to the server. If no server URL is configured, or the server is unreachable, the page displays an error.
+4. Open the Pages URL once deployment completes. Solo and multiplayer options become available when the game connects to the server. If no server URL is configured, or the server is unreachable, the page displays an error. Solo play also requires the server.
 
-All players must connect to the same server instance to share a dungeon. The world is stored in memory and resets when the server restarts or everyone disconnects. The server is a prototype without authentication, access controls, or abuse protection; TLS protects transport but does not make it suitable for an untrusted public deployment without additional safeguards.
+Players must connect to the same server instance and enter the same lobby code to share an arena. Lobbies are stored in memory and disappear when the server restarts or their last player disconnects. The server is a prototype without authentication, access controls, or abuse protection; TLS protects transport but does not make it suitable for an untrusted public deployment without additional safeguards.
 
 For static hosting outside the provided workflow, set `window.HOLLOW_SIGNAL_SERVER_URL` in `public/config.js` to the server's WebSocket URL before publishing. The default empty value connects to the same host serving the page, preserving local play. HTTPS pages require `wss://`, not `ws://`.
 
 ## Controls
 
-Enter a callsign and click **Enter the Hollow**. Click the game to capture the mouse. Use **WASD** to move, the **mouse** to look, and hold **left click** to fire. Hold **Tab** to see your team and press **Esc** to release the mouse. Touch controls are not supported. Walk over relics to collect them. A new wave arrives five seconds after the last enemy falls. On death, descend again to rejoin with base stats. When everyone disconnects, the dungeon resets.
+Choose solo or create/join a lobby. Click the game to capture the mouse. Use **WASD** or the configurable **arrow-key** preset to move, **Space** to jump, the **mouse** to look, and hold **left click** to fire. Release Space before jumping again. Hold **Tab** to see your current stats, items, and team, and press **Esc** to release the mouse. The settings menu changes sound effects volume, graphics quality, horizontal field of view (70–120°, default 100°), movement preset, and mouse sensitivity; settings are stored in the browser. Opening settings does not pause a run. Touch controls are not supported.
 
-Run the game logic tests with `npm test`.
+Enemies spawn continuously, with the threat level rising every 30 seconds and a limit of 80 regular enemies. Each enemy type has different size, health, speed, and damage. Hills can block shots. Health slowly regenerates after six seconds without damage. An opening case appears before the timer starts, followed by a case every three minutes. The entire lobby pauses while each living player opens and collects a randomly selected personal reward. There are no ground item drops. The run resumes when all living players collect their rewards; disconnecting players no longer hold up the case.
+
+At 15 minutes, the fifth timed case opens; once it is collected, the giant cookie boss appears. Avoid its telegraphed slam and defeat it to win. A player who falls waits for the run to end; the team loses when everyone is down. After a multiplayer run, the host can return everyone to the lobby to ready up again; solo can start another run directly. Players cannot join a run in progress, but may join the multiplayer lobby again after it resets.
+
+Placeholder character art is drawn in `getSprite` and sound effects are synthesized in `sound` in `public/client.js`. Item names, colors, and effects are defined in `public/items.js`. These can be replaced with original assets later.
+
+Run the game and server tests with `npm.cmd test` in PowerShell.
