@@ -10,10 +10,47 @@ const port = process.env.PORT === undefined ? 3000 : Number(process.env.PORT);
 const host = process.env.GAME_HOST === undefined ? "0.0.0.0" : process.env.GAME_HOST.trim();
 if (!host) throw new Error("GAME_HOST must not be empty.");
 const publicDir = path.join(__dirname, "public");
-const files = { "/": ["index.html", "text/html; charset=utf-8"], "/style.css": ["style.css", "text/css; charset=utf-8"], "/config.js": ["config.js", "text/javascript; charset=utf-8"], "/terrain.js": ["terrain.js", "text/javascript; charset=utf-8"], "/items.js": ["items.js", "text/javascript; charset=utf-8"], "/client.js": ["client.js", "text/javascript; charset=utf-8"] };
+const files = { "/": ["index.html", "text/html; charset=utf-8"], "/style.css": ["style.css", "text/css; charset=utf-8"], "/config.js": ["config.js", "text/javascript; charset=utf-8"], "/terrain.js": ["terrain.js", "text/javascript; charset=utf-8"], "/items.js": ["items.js", "text/javascript; charset=utf-8"], "/client.js": ["client.js", "text/javascript; charset=utf-8"], "/music.mp3": ["music.mp3", "audio/mpeg"] };
+
+function serveMusic(req, res, filename) {
+  fs.stat(filename, (error, stats) => {
+    if (error) { console.error(error); res.writeHead(500); res.end("Server error"); return; }
+    const size = stats.size;
+    let start = 0, end = size - 1;
+    const range = req.headers.range;
+    res.setHeader("Content-Type", "audio/mpeg");
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Accept-Ranges", "bytes");
+    if (range) {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+      if (match && (match[1] || match[2])) {
+        if (!match[1]) {
+          const suffix = Number(match[2]);
+          if (Number.isSafeInteger(suffix) && suffix > 0) start = Math.max(0, size - suffix);
+          else start = size;
+        } else {
+          start = Number(match[1]);
+          if (match[2]) end = Math.min(Number(match[2]), end);
+        }
+      } else start = size;
+      if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start >= size || end < start) {
+        res.writeHead(416, { "Content-Range": `bytes */${size}` }); res.end(); return;
+      }
+      res.setHeader("Content-Range", `bytes ${start}-${end}/${size}`);
+    }
+    res.writeHead(range ? 206 : 200, { "Content-Length": size ? end - start + 1 : 0 });
+    if (req.method === "HEAD" || !size) { res.end(); return; }
+    const stream = fs.createReadStream(filename, { start, end });
+    stream.on("error", streamError => { console.error(streamError); res.destroy(streamError); });
+    res.on("close", () => stream.destroy());
+    stream.pipe(res);
+  });
+}
+
 const server = http.createServer((req, res) => {
   const file = files[new URL(req.url, "http://localhost").pathname];
   if (!file) { res.writeHead(404); res.end("Not found"); return; }
+  if (file[0] === "music.mp3") { serveMusic(req, res, path.join(publicDir, file[0])); return; }
   fs.readFile(path.join(publicDir, file[0]), (error, data) => {
     if (error) { console.error(error); res.writeHead(500); res.end("Server error"); return; }
     res.writeHead(200, { "Content-Type": file[1], "Cache-Control": "no-store" }); res.end(data);

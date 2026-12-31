@@ -41,6 +41,21 @@ test("lobby codes isolate games, support joining, and expire when empty", async 
   assert.equal(response.status, 200);
   assert.match(await response.text(), /lobby-code/);
   assert.equal((await fetch(`http://localhost:${port}/items.js`)).status, 200);
+  const music = await fetch(`http://localhost:${port}/music.mp3`);
+  assert.equal(music.status, 200);
+  assert.equal(music.headers.get("content-type"), "audio/mpeg");
+  const musicBytes = await require("node:fs/promises").readFile(require("node:path").join(__dirname, "..", "public", "music.mp3"));
+  assert.deepEqual(Buffer.from(await music.arrayBuffer()), musicBytes);
+  const partial = await fetch(`http://localhost:${port}/music.mp3`, { headers: { Range: "bytes=100-199" } });
+  assert.equal(partial.status, 206);
+  assert.equal(partial.headers.get("content-range"), `bytes 100-199/${musicBytes.length}`);
+  assert.deepEqual(Buffer.from(await partial.arrayBuffer()), musicBytes.subarray(100, 200));
+  const suffix = await fetch(`http://localhost:${port}/music.mp3`, { headers: { Range: "bytes=-10" } });
+  assert.equal(suffix.status, 206);
+  assert.deepEqual(Buffer.from(await suffix.arrayBuffer()), musicBytes.subarray(-10));
+  const invalidRange = await fetch(`http://localhost:${port}/music.mp3`, { headers: { Range: `bytes=${musicBytes.length}-` } });
+  assert.equal(invalidRange.status, 416);
+  assert.equal(invalidRange.headers.get("content-range"), `bytes */${musicBytes.length}`);
 
   async function connect() {
     const socket = new WebSocket(`ws://localhost:${port}`);

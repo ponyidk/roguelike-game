@@ -3,12 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#30204b">
+  <meta name="theme-color" content="#83d8df">
   <title>Pony Panic — Meadow Mayhem</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <canvas id="world"></canvas>
+  <div id="menu-scenery" aria-hidden="true">
+    <div class="sun"></div>
+    <div class="cloud cloud-one"></div><div class="cloud cloud-two"></div><div class="cloud cloud-three"></div>
+    <div class="hill hill-back"></div><div class="hill hill-front"></div>
+    <div class="tree tree-one"><i></i></div><div class="tree tree-two"><i></i></div><div class="tree tree-three"><i></i></div>
+    <div class="meadow-flowers">✿ &nbsp; ✽ &nbsp; ✿ &nbsp; ✾ &nbsp; ✿ &nbsp; ✽ &nbsp; ✿</div>
+  </div>
+  <section id="intro" class="intro hidden" role="dialog" aria-modal="true" aria-label="Pony presents">
+    <div class="intro-glow" aria-hidden="true"></div>
+    <div class="intro-lockup" aria-hidden="true">
+      <div class="intro-caption">A LITTLE BIT OF MAGIC</div>
+      <div class="intro-word">
+        <span class="intro-letter" style="--i:0;--bubble:#f67ab3">P</span><span class="intro-letter" style="--i:1;--bubble:#ffc957">O</span><span class="intro-letter" style="--i:2;--bubble:#80dce3">N</span><span class="intro-letter" style="--i:3;--bubble:#ba9af2">Y</span>
+      </div>
+      <div class="intro-word intro-word-small">
+        <span class="intro-letter" style="--i:4;--bubble:#f68ab7">P</span><span class="intro-letter" style="--i:5;--bubble:#ffc957">R</span><span class="intro-letter" style="--i:6;--bubble:#91d995">E</span><span class="intro-letter" style="--i:7;--bubble:#86d9ec">S</span><span class="intro-letter" style="--i:8;--bubble:#bba0f4">E</span><span class="intro-letter" style="--i:9;--bubble:#f68ab7">N</span><span class="intro-letter" style="--i:10;--bubble:#ffc957">T</span><span class="intro-letter" style="--i:11;--bubble:#91d995">S</span>
+      </div>
+    </div>
+    <div class="intro-sparkles" aria-hidden="true"><i>✦</i><i>✿</i><i>✦</i><i>✿</i><i>✦</i><i>✿</i><i>✦</i><i>✿</i></div>
+    <button id="intro-skip" class="intro-skip" type="button">SKIP INTRO</button>
+  </section>
   <div id="damage-flash"></div>
   <header class="topbar">
     <div class="brand"><span class="brand-icon">✦</span> PONY <span>PANIC</span></div>
@@ -30,7 +51,25 @@
         </form>
         <div class="briefing"><div><b>01</b><span>TEAM UP<small>Up to four ponies</small></span></div><div><b>02</b><span>GET LOOT<small>A case every 3 minutes</small></span></div><div><b>03</b><span>SURVIVE<small>Beat the cookie boss</small></span></div></div>
       </div>
-      <div class="hero-side" aria-hidden="true"><div class="pony-emblem">✦<span>♞</span>✦</div><div>THE MEADOW<br><strong>NEEDS YOU!</strong></div><small>15 MINUTES TO COOKIE TIME</small></div>
+      <div class="hero-side" aria-hidden="true">
+        <div class="side-sparkle">✦ &nbsp; MEET YOUR MEADOW PAL &nbsp; ✦</div>
+        <svg class="pony-portrait" viewBox="0 0 200 200">
+          <circle cx="100" cy="100" r="95" fill="#b9eefa"/>
+          <path d="M5 145 Q55 112 102 146 Q155 119 195 144 L195 200 H5Z" fill="#a5da78"/>
+          <ellipse cx="92" cy="142" rx="59" ry="33" fill="#efa3c7" stroke="#8e5388" stroke-width="4"/>
+          <path d="M46 139 Q16 121 21 93 Q36 111 53 111Z" fill="#a779cf" stroke="#8e5388" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M111 107 L112 70 L126 80 L140 63 L145 95Z" fill="#efa3c7" stroke="#8e5388" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M92 101 Q93 56 135 60 Q156 59 164 83 Q145 75 136 91 Q122 83 112 111Z" fill="#a779cf" stroke="#8e5388" stroke-width="4"/>
+          <ellipse cx="135" cy="111" rx="35" ry="31" fill="#efa3c7" stroke="#8e5388" stroke-width="4"/>
+          <ellipse cx="157" cy="122" rx="20" ry="14" fill="#ffd1df" stroke="#8e5388" stroke-width="4"/>
+          <ellipse cx="136" cy="106" rx="5" ry="7" fill="#593e69"/><circle cx="138" cy="103" r="2" fill="#fff"/>
+          <circle cx="165" cy="120" r="2" fill="#8e5388"/>
+          <path d="M62 164 L62 180 M105 165 L105 180" stroke="#8e5388" stroke-width="12" stroke-linecap="round"/>
+          <path d="M74 139 l4-9 4 9 10 1-8 6 2 9-8-5-8 5 2-9-8-6Z" fill="#fff4a8"/>
+          <path d="M33 53 l3-8 3 8 8 3-8 3-3 8-3-8-8-3Z M169 45 l2-6 2 6 6 2-6 2-2 6-2-6-6-2Z" fill="#fff9d6"/>
+        </svg>
+        <div>THE MEADOW<br><strong>NEEDS YOU!</strong></div><small>15 MINUTES TO COOKIE TIME</small>
+      </div>
     </section>
     <section id="waiting-room" class="waiting-room hidden">
       <div class="room-card">
@@ -66,6 +105,7 @@
       <div class="overlay-card settings-card">
         <div class="eyebrow">✦ MAKE IT YOURS ✦</div><h2 id="settings-title">SETTINGS</h2>
         <label for="volume">SOUND EFFECTS <span id="volume-value"></span></label><input id="volume" type="range" min="0" max="100" step="1">
+        <label for="music-volume">MUSIC <span id="music-volume-value"></span></label><input id="music-volume" type="range" min="0" max="100" step="1">
         <label for="graphics">GRAPHICS QUALITY</label><select id="graphics"><option value="low">Low — best performance</option><option value="medium">Medium — balanced</option><option value="high">High — sharper</option></select>
         <label for="fov">FIELD OF VIEW <span id="fov-value"></span></label><input id="fov" type="range" min="70" max="120" step="1">
         <label for="movement">MOVEMENT CONTROLS</label><select id="movement"><option value="wasd">WASD</option><option value="arrows">Arrow keys</option></select>

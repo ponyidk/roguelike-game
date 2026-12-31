@@ -63,12 +63,14 @@ For static hosting outside the provided workflow, set `window.HOLLOW_SIGNAL_SERV
 
 ## Controls
 
-Choose solo or create/join a lobby. Click the game to capture the mouse. Use **WASD** or the configurable **arrow-key** preset to move, **Space** to jump, the **mouse** to look, and hold **left click** to fire. Release Space before jumping again. Hold **Tab** to see your current stats, items, and team, and press **Esc** to release the mouse. The settings menu changes sound effects volume, graphics quality, horizontal field of view (70–120°, default 100°), movement preset, and mouse sensitivity; settings are stored in the browser. Opening settings does not pause a run. Touch controls are not supported.
+The opening animation can be skipped with **Skip Intro**. It is omitted when the browser requests reduced motion.
+
+Choose solo or create/join a lobby. Click the game to capture the mouse. Use **WASD** or the configurable **arrow-key** preset to move, **Space** to jump, the **mouse** to look, and hold **left click** to fire. Release Space before jumping again. Hold **Tab** to see your current stats, items, and team, and press **Esc** to release the mouse. The settings menu changes music and sound effects volume independently, graphics quality, horizontal field of view (70–120°, default 100°), movement preset, and mouse sensitivity; settings are stored in the browser. Music begins after your first interaction with the page, as required by browser audio policies. Opening settings does not pause a run. Touch controls are not supported.
 
 Enemies spawn continuously, with the threat level rising every 30 seconds and a limit of 80 regular enemies. Each enemy type has different size, health, speed, and damage. Hills can block shots. Health slowly regenerates after six seconds without damage. An opening case appears before the timer starts, followed by a case every three minutes. The entire lobby pauses while each living player opens and collects a randomly selected personal reward. There are no ground item drops. The run resumes when all living players collect their rewards; disconnecting players no longer hold up the case.
 
 At 15 minutes, the fifth timed case opens; once it is collected, the giant cookie boss appears. Avoid its telegraphed slam and defeat it to win. A player who falls waits for the run to end; the team loses when everyone is down. After a multiplayer run, the host can return everyone to the lobby to ready up again; solo can start another run directly. Players cannot join a run in progress, but may join the multiplayer lobby again after it resets.
 
-Placeholder character art is drawn in `getSprite` and sound effects are synthesized in `sound` in `public/client.js`. Item names, colors, and effects are defined in `public/items.js`. These can be replaced with original assets later.
+Placeholder character art is drawn in `getSprite` and sound effects are synthesized in `sound` in `public/client.js`. The looping soundtrack is `public/music.mp3`; replace that file to change the music. Item names, colors, and effects are defined in `public/items.js`.
 
 Run the game and server tests with `npm.cmd test` in PowerShell.

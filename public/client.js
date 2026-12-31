@@ -3,6 +3,25 @@ const ctx = canvas.getContext("2d");
 const mapCanvas = document.querySelector("#minimap");
 const mapCtx = mapCanvas.getContext("2d");
 const $ = selector => document.querySelector(selector);
+function showIntro() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const intro = $("#intro"), skip = $("#intro-skip");
+  const background = [$(".topbar"), $("main"), $("#landing-footer")];
+  for (const element of background) element.inert = true;
+  intro.classList.remove("hidden");
+  skip.focus({ preventScroll: true });
+  let timer;
+  function finishIntro() {
+    clearTimeout(timer);
+    const restoreFocus = document.activeElement === skip;
+    intro.classList.add("hidden");
+    for (const element of background) element.inert = false;
+    if (restoreFocus) $("#name").focus({ preventScroll: true });
+  }
+  skip.addEventListener("click", finishIntro, { once: true });
+  timer = setTimeout(finishIntro, 3900);
+}
+showIntro();
 const itemInfo = ITEMS;
 const keys = {};
 const spriteCache = {};
@@ -10,14 +29,15 @@ let state = null, id = null, joined = false, solo = false, angle = 0, pitch = 0,
 let world = null, terrainFaces = [], lastThreat = 0;
 let lastHealth = null, lastHits = 0, lastKills = 0, lastShots = 0, lastPhase = null, lastBossWindup = 0, activeCase = 0, caseTimer = null;
 const enemyHits = new Map();
-let audioContext = null;
+let audioContext = null, musicStarting = false;
 let socket = null;
 
-const defaults = { volume: 60, graphics: "medium", movement: "wasd", sensitivity: 5, fov: 100 };
+const defaults = { volume: 60, musicVolume: 35, graphics: "medium", movement: "wasd", sensitivity: 5, fov: 100 };
 let settings = { ...defaults };
 try {
   const saved = JSON.parse(localStorage.getItem("pony-panic-settings") || "{}");
   if (Number.isFinite(saved.volume)) settings.volume = Math.max(0, Math.min(100, saved.volume));
+  if (Number.isFinite(saved.musicVolume)) settings.musicVolume = Math.max(0, Math.min(100, saved.musicVolume));
   if (["low", "medium", "high"].includes(saved.graphics)) settings.graphics = saved.graphics;
   if (["wasd", "arrows"].includes(saved.movement)) settings.movement = saved.movement;
   if (Number.isFinite(saved.sensitivity)) settings.sensitivity = Math.max(1, Math.min(10, saved.sensitivity));
@@ -26,10 +46,22 @@ try {
   console.warn("Could not load settings:", error);
   $("#settings-status").textContent = "Saved settings could not be loaded.";
 }
+const music = new Audio();
+music.preload = "none";
+music.src = "music.mp3";
+music.loop = true;
+music.volume = settings.musicVolume / 100;
+const musicError = "Music could not be played. Check the audio file or reload the page.";
+music.addEventListener("error", () => {
+  console.warn("Music playback failed:", music.error);
+  $("#settings-status").textContent = musicError;
+});
 
 function refreshSettings() {
   $("#volume").value = settings.volume;
   $("#volume-value").textContent = `${settings.volume}%`;
+  $("#music-volume").value = settings.musicVolume;
+  $("#music-volume-value").textContent = `${settings.musicVolume}%`;
   $("#graphics").value = settings.graphics;
   $("#fov").value = settings.fov;
   $("#fov-value").textContent = `${settings.fov}°`;
@@ -41,22 +73,42 @@ function refreshSettings() {
 }
 function saveSettings() {
   settings.volume = Number($("#volume").value);
+  settings.musicVolume = Number($("#music-volume").value);
   settings.graphics = $("#graphics").value;
   settings.fov = Number($("#fov").value);
   settings.movement = $("#movement").value;
   settings.sensitivity = Number($("#sensitivity").value);
   try { localStorage.setItem("pony-panic-settings", JSON.stringify(settings)); $("#settings-status").textContent = ""; }
   catch (error) { console.warn("Could not save settings:", error); $("#settings-status").textContent = "Settings could not be saved in this browser."; }
+  music.volume = settings.musicVolume / 100;
+  if (music.paused && settings.musicVolume > 0) startMusic();
   refreshSettings();
 }
-for (const selector of ["#volume", "#graphics", "#fov", "#movement", "#sensitivity"]) $(selector).addEventListener("input", saveSettings);
+for (const selector of ["#volume", "#music-volume", "#graphics", "#fov", "#movement", "#sensitivity"]) $(selector).addEventListener("input", saveSettings);
 refreshSettings();
 
+function startMusic() {
+  if (!music.paused || musicStarting || settings.musicVolume === 0) return;
+  musicStarting = true;
+  music.play().then(() => {
+    musicStarting = false;
+    if ($("#settings-status").textContent === musicError) $("#settings-status").textContent = "";
+  }).catch(error => {
+    musicStarting = false;
+    console.warn("Could not play music:", error);
+    $("#settings-status").textContent = musicError;
+  });
+}
+
 function startAudio() {
+  startMusic();
   const Audio = window.AudioContext || window.webkitAudioContext;
   if (!Audio) { $("#settings-status").textContent = "Sound is unavailable in this browser."; return; }
   if (!audioContext) audioContext = new Audio();
-  if (audioContext.state === "suspended") audioContext.resume().catch(error => console.warn("Could not start sound:", error));
+  if (audioContext.state === "suspended") audioContext.resume().catch(error => {
+    console.warn("Could not start sound:", error);
+    $("#settings-status").textContent = "Sound could not be started. Interact with the game to try again.";
+  });
 }
 function sound(frequency, duration = 0.1) {
   if (!audioContext || audioContext.state !== "running" || settings.volume === 0) return;
@@ -67,6 +119,8 @@ function sound(frequency, duration = 0.1) {
   oscillator.connect(gain); gain.connect(audioContext.destination);
   oscillator.start(); oscillator.stop(audioContext.currentTime + duration);
 }
+document.addEventListener("pointerdown", startAudio, { once: true });
+document.addEventListener("keydown", startAudio, { once: true });
 function releasePointer() {
   if (document.pointerLockElement) document.exitPointerLock();
   firing = false;
@@ -355,6 +409,7 @@ $("#case-collect").addEventListener("click", () => {
 
 function updateHud(me) {
   const inLobby = state.phase === "lobby";
+  document.body.classList.toggle("in-run", !inLobby);
   $("#waiting-room").classList.toggle("hidden", !inLobby);
   $("#hud").classList.toggle("hidden", inLobby);
   if (inLobby) {
